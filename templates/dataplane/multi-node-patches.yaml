@@ -1,0 +1,34 @@
+# Multi-node NodeSet patch: inserted into the generated kustomization.yaml's
+# patches array when EDPM_TOTAL_NODES > 1. Each insertion copies node 0 and
+# patches the per-node ansibleHost, hostName, and networks with the sliced
+# values.
+#
+# The Makefile fills in:
+#   {SUFFIX} = EDPM_VM_SUFFIX + i  (the node's numeric suffix)
+#   {IP}     = DATAPLANE_COMPUTE_0_IP + i (the node's slice address)
+
+target:
+  kind: OpenStackDataPlaneNodeSet
+patch: |-
+  - op: copy
+    from: /spec/nodes/edpm-compute-0
+    path: /spec/nodes/edpm-compute-{SUFFIX}
+  - op: replace
+    path: /spec/nodes/edpm-compute-{SUFFIX}/ansible/ansibleHost
+    value: {IP}
+  - op: replace
+    path: /spec/nodes/edpm-compute-{SUFFIX}/hostName
+    value: edpm-compute-{SUFFIX}
+  - op: replace
+    path: /spec/nodes/edpm-compute-{SUFFIX}/networks
+    value:
+      - name: ctlplane
+        subnetName: subnet1
+        defaultRoute: true
+        fixedIP: {IP}
+      - name: internalapi
+        subnetName: subnet1
+      - name: storage
+        subnetName: subnet1
+      - name: tenant
+        subnetName: subnet1

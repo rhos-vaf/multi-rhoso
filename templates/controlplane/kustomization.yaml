@@ -1,0 +1,54 @@
+# Control plane base for multi-rhoso instances: the cinder-operator
+# LVM/nvme-tcp sample chain — galera network-isolation CPO + cinderVolumes
+# lvm-nvme-tcp (LVM driver + nvmet export) + cinderBackup with the Swift
+# backup driver.
+#
+# The node-level MachineConfigs (losetup cinder-volumes VG, nvme-fabrics,
+# multipathd) are stripped here: they are cluster-scoped and applied ONCE
+# via `make cinder-lvm` (part of `make infrastructure`), so
+# `make controlplane` never re-triggers the node reboot those MachineConfigs
+# cause on every instance deploy.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+- https://github.com/openstack-k8s-operators/cinder-operator/config/samples/backends/lvm/nvme-tcp
+
+patches:
+  # Drop the sample's cluster-scoped MachineConfigs (shared host-side
+  # config belongs to `make cinder-lvm`, not the per-instance render)
+  - target:
+      kind: MachineConfig
+      name: 99-master-cinder-lvm-losetup
+    patch: |-
+      $patch: delete
+      apiVersion: machineconfiguration.openshift.io/v1
+      kind: MachineConfig
+      metadata:
+        name: 99-master-cinder-lvm-losetup
+  - target:
+      kind: MachineConfig
+      name: 99-master-cinder-load-nvmeof
+    patch: |-
+      $patch: delete
+      apiVersion: machineconfiguration.openshift.io/v1
+      kind: MachineConfig
+      metadata:
+        name: 99-master-cinder-load-nvmeof
+  - target:
+      kind: MachineConfig
+      name: 99-master-cinder-fix-nvme-ids
+    patch: |-
+      $patch: delete
+      apiVersion: machineconfiguration.openshift.io/v1
+      kind: MachineConfig
+      metadata:
+        name: 99-master-cinder-fix-nvme-ids
+  - target:
+      kind: MachineConfig
+      name: 99-master-cinder-enable-multipathd
+    patch: |-
+      $patch: delete
+      apiVersion: machineconfiguration.openshift.io/v1
+      kind: MachineConfig
+      metadata:
+        name: 99-master-cinder-enable-multipathd
