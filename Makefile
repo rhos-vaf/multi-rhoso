@@ -66,6 +66,11 @@ TIMEOUT ?= 500s
 
 # CRC (OpenShift local cluster) configuration
 CRC_VERSION ?= 2.57.0
+# OpenShift release used by ensure_openshift_client / ensure_openshift_install
+OPENSHIFT_RELEASE ?= 4.20.5
+# oc path (ensure_openshift_client installs into ~/bin; keep $PATH order stable
+# for ensure_openshift_install's 'oc adm release extract')
+OPENSHIFT_CLIENT ?= $(HOME)/bin/oc
 PULL_SECRET ?= $(HOME)/pull-secret
 CPUS ?= 32
 MEMORY ?= 65536
@@ -311,12 +316,39 @@ check-var-%:
 		exit 1; \
 	fi
 
+.PHONY: prerequisites
+prerequisites: check-install-yamls ## Install basic tools and download install_yamls devsetup tools
+	@sudo dnf -y install gcc-c++ zip pciutils squid wget curl python tar yq kustomize ansible
+	@$(MAKE) download_tools
+
+.PHONY: ensure_openshift_client
+ensure_openshift_client: ## Installs OpenShift Client if it doesn't exist in $PATH
+ifeq (,$(shell which oc 2>/dev/null))
+	$(info Downloading the OpenShift Client $(OPENSHIFT_RELEASE))
+	@mkdir -p $(HOME)/bin
+	@wget https://mirror.openshift.com/pub/openshift-v4/clients/ocp/$(OPENSHIFT_RELEASE)/openshift-client-linux.tar.gz || { \
+		echo "Error: Failed to download openshift-client-linux.tar.gz" >&2; \
+		echo "Be sure to set a valid OPENSHIFT_RELEASE, see https://mirror.openshift.com/pub/openshift-v4/clients/ocp/" >&2; \
+		exit 1; \
+	}
+	@tar -xzf openshift-client-linux.tar.gz -C $(HOME)/bin oc
+	@rm -f openshift-client-linux.tar.gz
+endif
+
+.PHONY: ensure_openshift_install
+ensure_openshift_install: ensure_openshift_client check-var-PULL_SECRET ## Installs OpenShift Installer if it doesn't exist in $PATH
+ifeq (,$(shell which openshift-install 2>/dev/null))
+	$(info Downloading the OpenShift Installer $(OPENSHIFT_RELEASE))
+	@RELEASE_IMAGE=$$(curl -s https://mirror.openshift.com/pub/openshift-v4/x86_64/clients/ocp/$(OPENSHIFT_RELEASE)/release.txt | grep 'Pull From: quay.io' | awk -F ' ' '{print $$3}'); \
+	if [ -z "$$RELEASE_IMAGE" ]; then \
+		echo "Error: Failed to retrieve RELEASE_IMAGE from OpenShift mirror" >&2; \
+		exit 1; \
+	fi; \
+	$(OPENSHIFT_CLIENT) adm release extract --registry-config "$(PULL_SECRET)" --command=openshift-install --to "$(HOME)/bin/" $$RELEASE_IMAGE
+endif
+
 .PHONY: openshift
-openshift: check-install-yamls check-var-PULL_SECRET ## Install and configure OpenShift (CRC local cluster)
-	@echo "=========================================="
-	@echo "Downloading Development Tools"
-	@echo "=========================================="
-	@$(MAKE) -C $(INSTALL_YAMLS_DIR)/devsetup download_tools
+openshift: check-install-yamls check-var-PULL_SECRET prerequisites ## Install and configure OpenShift (CRC local cluster)
 	@$(MAKE) -C $(INSTALL_YAMLS_DIR) secrets
 	@echo ""
 	@echo "=========================================="
