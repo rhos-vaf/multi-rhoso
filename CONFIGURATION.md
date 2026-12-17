@@ -8,7 +8,7 @@ allocation, the control plane pipeline, and host automation.
 
 Per-instance VLAN subnets follow `172.[16+N].[VLAN].0/24` (instance N, VLAN
 ID as third octet). Up to
-[5 instances](https://docs.redhat.com/en/documentation/red_hat_openstack_services_on_openshift/18.0/html-single/deploying_multiple_rhoso_environments_on_a_single_rhocp_cluster/index)
+[5 instances](https://docs.redhat.com/en/documentation/red_hat_openstack_services_on_openshift/18.0/install-con_deploy_multiple_rhoso_environments_on_a_single_rhocp_cluster)
 are officially supported per cluster.
 
 | Network | VLAN | Instance N |
