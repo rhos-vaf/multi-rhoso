@@ -1,0 +1,52 @@
+# Shared host-side cinder MachineConfigs: loopback cinder-volumes VG
+# (gated on the openstack.org/cinder-lvm node label), nvme-fabrics kernel
+# module and multipathd (required for the nvmet_tcp target helper).
+#
+# Applied ONCE per cluster via `make cinder-lvm` (optionally with
+# CINDER_VG_SIZE=<size>G, default 80G). Not part of the per-instance
+# control plane render — re-applying cluster-wide MachineConfigs on every
+# instance deploy would trigger repeated node reboots.
+#
+# The VG_GB_SIZE patch grows the shared cinder-volumes loopback VG from the
+# sample's 10 GB (shared across all instances on the node). On a live
+# cluster, the existing 10 GB file is reused unless grown manually
+# (truncate bigger + losetup -c + pvresize).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+- https://github.com/openstack-k8s-operators/cinder-operator/config/samples/backends/bases/lvm
+- https://github.com/openstack-k8s-operators/cinder-operator/config/samples/backends/bases/nvmeof
+- https://github.com/openstack-k8s-operators/cinder-operator/config/samples/backends/bases/multipathd
+
+patches:
+  # Shared cinder-volumes VG size (substituted by make cinder-lvm from
+  # CINDER_VG_SIZE, Makefile default 80G)
+  - target:
+      kind: MachineConfig
+      name: 99-master-cinder-lvm-losetup
+    patch: |-
+      - op: replace
+        path: /spec/config/Systemd/Units/0/Contents
+        value: |
+          [Unit]
+          Description=Cinder LVM losetup
+          Conflicts=umount.target
+          Requires=lvm2-monitor.service systemd-udev-settle.service kubelet.service
+          After=var.mount lvm2-monitor.service systemd-udev-settle.service kubelet.service
+
+          [Service]
+          Environment=VG_GB_SIZE=80G
+          Environment=LOOPBACK_FILE=/var/home/core/cinder-volumes
+          Environment=LABEL=openstack.org/cinder-lvm
+
+          # Waits until cluster is available by failing, then Restart kicks in after 5 seconds
+          ExecStartPre=oc --kubeconfig=/var/lib/kubelet/kubeconfig get node
+          ExecStart=bash -c "if [ \"$(oc --kubeconfig=/var/lib/kubelet/kubeconfig get node -l ${LABEL} -o name)\" = \"node/$(hostname)\" ]; then if [[ ! -e ${LOOPBACK_FILE} ]]; then /bin/truncate -s ${VG_GB_SIZE} ${LOOPBACK_FILE}; fi; if ! /sbin/losetup -j ${LOOPBACK_FILE} | grep -q .; then /sbin/losetup -f ${LOOPBACK_FILE}; fi; if ! /sbin/vgs cinder-volumes >/dev/null 2>&1; then /sbin/vgcreate cinder-volumes `/sbin/losetup --show --nooverlap -f ${LOOPBACK_FILE}`; fi; fi"
+          ExecStop=bash -c "if vgdisplay cinder-volumes; then /sbin/losetup -d `/sbin/losetup -j ${LOOPBACK_FILE} -l -n -O NAME`; fi"
+          RemainAfterExit=yes
+
+          Restart=on-failure
+          RestartSec=5
+
+          [Install]
+          WantedBy=multi-user.target

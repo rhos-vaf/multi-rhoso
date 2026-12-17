@@ -59,9 +59,8 @@ echo "DesignateExt: ${NETWORK_DESIGNATE_EXT_ADDRESS_PREFIX}.80-.90"
 echo "=========================================="
 echo ""
 
-# Check if this is the first RHOSO deployment by looking for any namespace-prefixed pools
 echo "Detecting deployment state..."
-EXISTING_PREFIXED_POOLS=$(oc get ipaddresspool -n metallb-system -o name 2>/dev/null | grep -E "/-" || true)
+EXISTING_PREFIXED_POOLS=$(oc get ipaddresspool -n metallb-system -o name 2>/dev/null | grep -E "/[a-z0-9-]+-(ctlplane|internalapi|storage|tenant|designateext|storagemgmt)$" | grep -v "^$" || true)
 
 if [ -z "${EXISTING_PREFIXED_POOLS}" ]; then
     echo "✓ First RHOSO deployment detected (no namespace-prefixed pools exist)"
@@ -71,7 +70,7 @@ if [ -z "${EXISTING_PREFIXED_POOLS}" ]; then
     NON_PREFIXED_POOLS=$(oc get ipaddresspool -n metallb-system -o name 2>/dev/null | grep -E "/(ctlplane|internalapi|storage|tenant|designateext|storagemgmt)$" || true)
 
     if [ -n "${NON_PREFIXED_POOLS}" ]; then
-        echo "⚠️  WARNING: Found non-prefixed MetalLB pools from vanilla install_yamls:"
+        echo "WARNING: Found non-prefixed MetalLB pools from vanilla install_yamls:"
         echo "${NON_PREFIXED_POOLS}"
         echo ""
         echo "These pools will cause IP address conflicts with multi-RHOSO deployment."

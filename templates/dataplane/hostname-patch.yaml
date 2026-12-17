@@ -1,0 +1,17 @@
+# Patch the NodeSet CR's node 0 hostName to match the actual VM name.
+#
+# install_yamls' gen-edpm-kustomize.sh patches ansibleHost (the IP) but not
+# hostName — the Helm-rendered sample always gives "edpm-compute-0". When
+# the instance's EDPM_VM_SUFFIX is non-zero (rhoso2 = 10, etc.), the VM's
+# actual hostname doesn't match the CR, breaking edpm_nodes_validation's
+# FQDN check and nova's hypervisor registration.
+#
+# The Makefile fills in:
+#   {HOSTNAME} = DATAPLANE_COMPUTE_0_NAME (e.g. edpm-compute-10)
+
+target:
+  kind: OpenStackDataPlaneNodeSet
+patch: |-
+  - op: replace
+    path: /spec/nodes/edpm-compute-0/hostName
+    value: {HOSTNAME}

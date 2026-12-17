@@ -42,7 +42,6 @@ This structure manages the entire RHOSO deployment lifecycle using **three layer
 multi-rhoso/
 ├── gitops/                             # GitOps deployment configuration (this directory)
 │   ├── README.md                       # This file - deployment guide
-│   ├── TROUBLESHOOTING.md              # Troubleshooting guide
 │   ├── argocd-apps/                    # ArgoCD Application manifests
 │   │   ├── rhoso1-cluster.yaml
 │   │   ├── rhoso1-network.yaml
@@ -378,8 +377,8 @@ Network addressing uses a VLAN-based pattern for clean IP organization:
 - Tenant (VLAN 22): 172.18.22.0/24
 - StorageMgmt (VLAN 23): 172.18.23.0/24
 - DesignateExt (VLAN 26): 172.18.26.0/24
-- MetalLB Pool: 192.168.122.110-120
-- Compute Node: 192.168.122.101 (edpm-compute-1)
+- MetalLB Pool: 192.168.122.90-99
+- Compute Node: 192.168.122.215 (edpm-compute-1)
 
 ## Post-Deployment Tasks
 
@@ -436,7 +435,8 @@ The traditional Makefile deployment (`make dataplane`) automatically runs host d
 
 ## Troubleshooting
 
-For common issues and their solutions, see the [Troubleshooting Guide](TROUBLESHOOTING.md).
+For common issues and their solutions, see the [Configuration and
+Implementation Guide](../CONFIGURATION.md).
 
 ## Resources
 

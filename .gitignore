@@ -1,0 +1,28 @@
+# Local configuration files (contains per-instance values)
+# Only the example configs are tracked, all other .sh files are git-ignored
+config/*.sh
+!config/rhoso1.example.sh
+!config/rhoso2.example.sh
+
+# Output directories (kustomize renders, per-instance state)
+out/
+
+# Upstream install_yamls checkout (runtime clone by check-install-yamls)
+# Contains the generated .secrets.env — NEVER commit
+install_yamls/
+
+# Secrets - NEVER commit these!
+.secrets.env
+**/.secrets.env
+*.secret
+pull-secret
+secrets/
+
+# Temporary files
+*.tmp
+*.log
+*.swp
+*~
+
+# OS files
+.DS_Store
