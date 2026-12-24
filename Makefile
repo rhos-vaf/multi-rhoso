@@ -318,7 +318,7 @@ check-var-%:
 
 .PHONY: prerequisites
 prerequisites: check-install-yamls ## Install basic tools and download install_yamls devsetup tools
-	@sudo dnf -y install gcc-c++ zip pciutils squid wget curl python tar yq kustomize ansible
+	@sudo dnf -y install gcc-c++ zip pciutils squid wget curl python tar yq kustomize ansible openssl
 	@$(MAKE) download_tools
 
 .PHONY: ensure_openshift_client
