@@ -44,7 +44,7 @@ NNCP_CTLPLANE_IP_ADDRESS_PREFIX ?= 192.168.122
 NNCP_DNS_SERVER ?= 192.168.122.1
 NNCP_GATEWAY ?= 192.168.122.1
 # EDPM VM sizing (used by `make edpm`)
-EDPM_VCPUS ?= 8
+EDPM_CPUS ?= 8
 EDPM_RAM ?= 20
 EDPM_DISK ?= 70
 EDPM_TOTAL_NODES ?= 1
@@ -714,7 +714,7 @@ edpm: check-install-yamls check-edpm-vm-config ## Create this instance's EDPM VM
 		$(MAKE) -C $(INSTALL_YAMLS_DIR)/devsetup edpm_compute \
 			EDPM_TOTAL_NODES=1 \
 			EDPM_COMPUTE_SUFFIX=$$suffix \
-			EDPM_COMPUTE_VCPUS=$(EDPM_VCPUS) \
+			EDPM_COMPUTE_VCPUS=$(EDPM_CPUS) \
 			EDPM_COMPUTE_RAM=$(EDPM_RAM) \
 			EDPM_COMPUTE_DISK_SIZE=$(EDPM_DISK) \
 			IP=$$ip \

@@ -81,7 +81,7 @@ export DATAPLANE_COMPUTE_0_NAME="edpm-compute-0"
 # export EDPM_DNS_SERVER="192.168.122.1"
 
 # EDPM VM sizing (Makefile defaults: 8 vCPUs / 20 GiB RAM / 70 GB disk)
-# export EDPM_VCPUS="8"
+# export EDPM_CPUS="8"
 # export EDPM_RAM="20"
 # export EDPM_DISK="70"
 
