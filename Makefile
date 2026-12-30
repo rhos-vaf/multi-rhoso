@@ -696,7 +696,7 @@ edpm: check-install-yamls check-edpm-vm-config ## Create this instance's EDPM VM
 	@echo "VM: $(DATAPLANE_COMPUTE_0_NAME) (index $(EDPM_VM_SUFFIX))"
 	@echo "IP: $(DATAPLANE_COMPUTE_0_IP)  GW: $(NNCP_CTLPLANE_IP_ADDRESS_PREFIX).1  DNS: $(EDPM_DNS_SERVER)"
 	@echo "=========================================="
-	@if virsh dominfo "$(DATAPLANE_COMPUTE_0_NAME)" &>/dev/null; then \
+	@if virsh -c qemu:///system dominfo "$(DATAPLANE_COMPUTE_0_NAME)" &>/dev/null; then \
 		echo "❌ Error: libvirt domain $(DATAPLANE_COMPUTE_0_NAME) already exists"; \
 		echo "Run 'source config/$(NAMESPACE).example.sh && make clean-edpm' first, or choose another DATAPLANE_COMPUTE_0_NAME"; \
 		exit 1; \
