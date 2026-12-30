@@ -894,8 +894,11 @@ clean-all: check-install-yamls ## Remove everything: all EDPM VMs and the OpenSh
 	@echo ""
 	@for dom in $$(virsh -c qemu:///system list --all --name | grep '^edpm-compute-'); do \
 		echo "Deleting $$dom"; \
-		$(MAKE) -C $(INSTALL_YAMLS_DIR)/devsetup edpm_compute_cleanup \
-			EDPM_TOTAL_NODES=1 EDPM_COMPUTE_SUFFIX="$${dom#edpm-compute-}"; \
+		virsh -c qemu:///system destroy "$$dom" >/dev/null 2>&1 || true; \
+		virsh -c qemu:///system undefine "$$dom" --nvram --remove-all-storage >/dev/null 2>&1 || true; \
+		rm -f "$(HOME)/.crc/machines/crc/$$dom.qcow2" \
+			"$(HOME)/.crc/machines/crc/$$dom-nvme1.qcow2" \
+			"$(HOME)/.crc/machines/crc/$$dom-nvme2.qcow2"; \
 	done
 	$(MAKE) clean-openshift
 	@echo ""
