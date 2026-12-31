@@ -467,6 +467,8 @@ storage: check-install-yamls ## Create persistent volumes for OpenStack
 # takes effect on a fresh node (or after growing the loop file manually).
 .PHONY: cinder-lvm
 cinder-lvm: check-install-yamls ## Apply the shared cinder MachineConfigs (first instance only, after nncp; CINDER_VG_SIZE defaults to 80G; mc-rollout waits for the reboot)
+	@# Label the node BEFORE the MC rollout
+	@oc label node --all openstack.org/cinder-lvm= --overwrite
 	@if oc get machineconfig 99-master-cinder-lvm-losetup >/dev/null 2>&1 \
 		&& oc get machineconfig 99-master-cinder-enable-multipathd >/dev/null 2>&1 \
 		&& oc get machineconfig 99-master-cinder-fix-nvme-ids >/dev/null 2>&1 \
@@ -587,10 +589,7 @@ controlplane: check-install-yamls check-namespace ## Deploy OpenStack control pl
 	@# Deploy NetConfig directly without calling netconfig_deploy
 	@cd $(INSTALL_YAMLS_DIR) && DEPLOY_DIR=$(OUT)/$(NAMESPACE)/infra/cr bash scripts/operator-deploy-resources.sh
 	@echo ""
-	@echo "Step 5: Labeling nodes for the cinder LVM backend..."
-	@oc label node --all openstack.org/cinder-lvm= --overwrite
-	@echo ""
-	@echo "Step 6: Rendering the control plane (kustomize)..."
+	@echo "Step 5: Rendering the control plane (kustomize)..."
 	@NAMESPACE=$(NAMESPACE) \
 		NNCP_CTLPLANE_IP_ADDRESS_PREFIX=$(NNCP_CTLPLANE_IP_ADDRESS_PREFIX) \
 		NETWORK_INTERNALAPI_ADDRESS_PREFIX=$(NETWORK_INTERNALAPI_ADDRESS_PREFIX) \
@@ -598,7 +597,7 @@ controlplane: check-install-yamls check-namespace ## Deploy OpenStack control pl
 		NETWORK_TENANT_ADDRESS_PREFIX=$(NETWORK_TENANT_ADDRESS_PREFIX) \
 		OUT=$(OUT) bash $(CURDIR)/scripts/gen-instance-kustomization.sh
 	@echo ""
-	@echo "Step 7: Deploying OpenStackControlPlane (oc apply -k)..."
+	@echo "Step 6: Deploying OpenStackControlPlane (oc apply -k)..."
 	@echo "NOTE: the cinder MachineConfigs reboot the node once (first instance only)"
 	@oc apply -k $(OUT)/$(NAMESPACE)/cr-manifests
 
