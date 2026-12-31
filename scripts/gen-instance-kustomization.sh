@@ -12,8 +12,6 @@
 #   NAMESPACE
 #   NNCP_CTLPLANE_IP_ADDRESS_PREFIX / NETWORK_INTERNALAPI_ADDRESS_PREFIX /
 #   NETWORK_STORAGE_ADDRESS_PREFIX / NETWORK_TENANT_ADDRESS_PREFIX
-# Optional:
-#   heat is kept enabled
 
 set -euo pipefail
 
@@ -29,8 +27,8 @@ OUT_DIR="${OUT:-out}/${NAMESPACE}/cr-manifests"
 mkdir -p "${OUT_DIR}"
 
 # Copy the base next to the instance kustomization (kustomize requires
-# resources at or below the kustomization dir). Plain copy — no VG logic;
-# the shared cinder MachineConfigs live in `make cinder-lvm`, not here.
+# resources at or below the kustomization dir). The cinder MachineConfigs
+# live in `make cinder-lvm`, not here.
 mkdir -p "${OUT_DIR}/base"
 cp "${BASE_KUSTOMIZATION}" "${OUT_DIR}/base/kustomization.yaml"
 
@@ -39,23 +37,17 @@ POOL_API="${NAMESPACE}-internalapi"
 # DNS VIP: first IP of the instance's ctlplane pool slice (the shared
 # 192.168.122.0/24 layout slices VIP pools per instance)
 DNS_IP="${CTLPLANE_METALLB_POOL%%-*}"
-# Upstream resolvers for the dns service (same pattern as the production
-# overlays): without them the dns pod cannot resolve external names and
-# EDPM package installs fail with "Could not resolve host". Default is
-# the libvirt default network's dnsmasq (always present, serves every
-# instance); override for real lab resolvers.
+# Upstream resolvers for the dns service (default: the libvirt network's
+# dnsmasq)
 DNS_UPSTREAM_SERVERS="${DNS_UPSTREAM_SERVERS:-192.168.122.1}"
 SHARED_IP="${NETWORK_INTERNALAPI_ADDRESS_PREFIX}.80"
 RABBITMQ_IP="${NETWORK_INTERNALAPI_ADDRESS_PREFIX}.85"
 RABBITMQ_CELL1_IP="${NETWORK_INTERNALAPI_ADDRESS_PREFIX}.86"
 CINDER_TARGET_IP="${NETWORK_STORAGE_ADDRESS_PREFIX}.5"
 CINDER_SECONDARY_IP="${NETWORK_TENANT_ADDRESS_PREFIX}.5"
-# Distinct nvmet port ID range per instance: the driver defaults to port 1,
-# and a second instance on the same node would silently attach its
-# subsystem to the port bound to the first instance's traddr (attach then
-# fails on the second instance's addresses). Derive from the pool slice's
-# starting octet: .80 → 1, .90 → 11, .120 → 41, leaving room per range
-# for the primary address plus secondaries.
+# Per-instance nvmet port IDs (derived from the pool slice's first octet:
+# .80 → 1, .90 → 11, .120 → 41) — instances sharing port 1 would attach
+# their subsystems to each other's traddr and fail.
 NVMET_PORT_ID_START=$(( ($(echo "${CTLPLANE_METALLB_POOL}" | grep -oE "[0-9]+$" | head -1) - 80) / 10 * 10 + 1 ))
 
 # Write the kustomization.yaml
@@ -234,7 +226,7 @@ cat >> "${OUT_DIR}/patch-services.yaml" <<EOF
 $( shared_ip "              " )
 EOF
 
-# barbican (kept enabled)
+# barbican
 cat >> "${OUT_DIR}/patch-services.yaml" <<EOF
 
   barbican:
@@ -259,7 +251,20 @@ cat >> "${OUT_DIR}/patch-services.yaml" <<EOF
 $( shared_ip "              " )
 EOF
 
-# telemetry PVC storage class name (local storage, created by make storage)
+# horizon (dashboard, namespace-scoped route): enabled: true is required —
+# the CPO API defaults the service to disabled.
+cat >> "${OUT_DIR}/patch-services.yaml" <<EOF
+
+  horizon:
+    enabled: true
+    apiOverride:
+      route: {}
+    template:
+      replicas: 1
+      secret: osp-secret
+EOF
+
+# telemetry PVC storage class name (local-storage, created by make storage)
 cat >> "${OUT_DIR}/patch-services.yaml" <<EOF
 
   telemetry:
